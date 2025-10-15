@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  passwordHash  String
+  role          String    @default("USER") // USER | VET | ADMIN
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pets      Pet[]
+  outbreaks OutbreakReport[]
+}
+
+model Pet {
+  id      String @id @default(cuid())
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id])
+
+  name     String
+  species  String
+  breed    String?
+  ageYears Int?
+
+  bloodType    String? // e.g., DEA 1.1+ for dogs
+  city         String?
+  state        String?
+  country      String?
+  lat          Float?
+  lng          Float?
+  healthStatus String  @default("UNKNOWN")
+  deceased     Boolean @default(false)
+
+  createdAt DateTime @default(now())
+
+  donorListings     DonorListing[]
+  recipientRequests RecipientRequest[]
+
+  @@index([ownerId])
+  @@index([species])
+}
+
+model DonorListing {
+  id    String @id @default(cuid())
+  petId String
+  pet   Pet    @relation(fields: [petId], references: [id])
+
+  organs          String?  // CSV e.g. "Heart,Kidney"
+  status          String   @default("PENDING") // PENDING | APPROVED | MATCHED | TRANSPLANTED | CANCELLED
+  diseaseScreened Boolean  @default(false)
+  vetCleared      Boolean  @default(false)
+  notes           String?
+  createdAt       DateTime @default(now())
+
+  matches Match[] @relation("DonorListingToMatch")
+  cases   Case[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model RecipientRequest {
+  id    String @id @default(cuid())
+  petId String
+  pet   Pet    @relation(fields: [petId], references: [id])
+
+  neededOrgans String? // CSV e.g. "Heart"
+  status       String   @default("PENDING")
+  urgency      Int?     // 1..5
+  notes        String?
+  createdAt    DateTime @default(now())
+
+  matches Match[] @relation("RecipientRequestToMatch")
+  cases   Case[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Match {
+  id          String           @id @default(cuid())
+  donorId     String
+  donor       DonorListing     @relation("DonorListingToMatch", fields: [donorId], references: [id])
+  recipientId String
+  recipient   RecipientRequest @relation("RecipientRequestToMatch", fields: [recipientId], references: [id])
+
+  status    String   @default("REQUESTED") // REQUESTED | APPROVED | REJECTED | CANCELLED | TRANSPLANTED
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model Case {
+  id String @id @default(cuid())
+
+  donorId String
+  donor   DonorListing @relation(fields: [donorId], references: [id])
+
+  recipientId String
+  recipient   RecipientRequest @relation(fields: [recipientId], references: [id])
+
+  organ String
+
+  // UNDER_REVIEW | APPROVED | SCHEDULED | IN_SURGERY | COMPLETED | CANCELLED | REJECTED
+  status String @default("UNDER_REVIEW")
+
+  hospital String?
+  city     String?
+  lat      Float?
+  lng      Float?
+
+  scheduledAt DateTime?
+  performedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  events CaseEvent[]
+
+  @@index([status])
+  @@index([performedAt])
+  @@index([createdAt])
+}
+
+model CaseEvent {
+  id     String @id @default(cuid())
+  caseId String
+  case   Case   @relation(fields: [caseId], references: [id])
+
+  // CREATED | APPROVED | SCHEDULED | STARTED | COMPLETED | CANCELLED | NOTE
+  type String
+  at   DateTime @default(now())
+  note String?
+
+  @@index([type])
+  @@index([at])
+}
+
+model OutbreakReport {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  lat       Float
+  lng       Float
+  species   String
+  symptoms  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

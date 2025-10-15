@@ -1,0 +1,14 @@
+{
+  // Tell VS Code to treat CSS files in this workspace as Tailwind CSS
+  "files.associations": {
+    "*.css": "tailwindcss"
+  },
+
+  // Silence the built-in CSS linter complaining about @tailwind
+  "css.lint.unknownAtRules": "ignore",
+  "scss.lint.unknownAtRules": "ignore",
+  "less.lint.unknownAtRules": "ignore"
+
+  // Optional: disable CSS validation entirely if you still see noise
+  // "css.validate": false
+}
